@@ -673,7 +673,7 @@ async function shrink(file){let src=null,w=0,h=0,url0=null;
   const sc=Math.min(1,1280/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);if(url0)URL.revokeObjectURL(url0);
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));if(!blob)throw{msg:'No pude procesar la foto. Intenta de nuevo.'};
   return{blob,url:cv.toDataURL('image/jpeg',.5)}}
-const errTxt=e=>e&&e.code==='timeout'?'Se demoró demasiado. Revisa tu internet e intenta de nuevo.':e&&e.code==='bad_key'?'Tu clave no es válida. Revísala en 👤 Perfil.'+(e.msg?' (Google: '+String(e.msg).slice(0,140)+')':''):e&&e.code==='gem_quota'?'Llegaste al límite gratis de Google por ahora. Espera un rato (se renueva cada día) y vuelve a intentar.':e&&e.code==='no_credit'?'Tu cuenta de la API de Claude no tiene saldo. Recarga en console.anthropic.com.':e&&e.code==='offline'?'Sin conexión a internet.':e&&e.code==='not_granted'?'Necesito tu permiso para usar Claude.':e&&e.code==='api'&&e.msg?'Google respondió: '+String(e.msg).slice(0,180):e&&e.code==='rate_limited'?'Muchas consultas seguidas; espera un momento.':'No pude con esa consulta. Intenta de nuevo.';
+const errTxt=e=>e&&e.code==='timeout'?'Google se demoró demasiado en responder. Revisa tu internet e intenta de nuevo.':e&&e.code==='offline'?(navigator.onLine===false?'Tu celular está sin internet.':'No pude conectar con Google'+(e.msg?' ('+e.msg+')':'')+'. Si usas VPN o bloqueador de anuncios, desactívalo para esta página e intenta de nuevo.'):e&&e.code==='bad_key'?'Tu clave no es válida. Revísala en 👤 Perfil.'+(e.msg?' (Google: '+String(e.msg).slice(0,140)+')':''):e&&e.code==='gem_quota'?'Llegaste al límite gratis de Google por ahora. Espera un rato (se renueva cada día) y vuelve a intentar.':e&&e.code==='no_credit'?'Tu cuenta de la API de Claude no tiene saldo. Recarga en console.anthropic.com.':e&&e.code==='offline'?'Sin conexión a internet.':e&&e.code==='not_granted'?'Necesito tu permiso para usar Claude.':e&&e.code==='api'&&e.msg?'Google respondió: '+String(e.msg).slice(0,180):e&&e.code==='rate_limited'?'Muchas consultas seguidas; espera un momento.':'No pude con esa consulta. Intenta de nuevo.';
 async function calc(){const txt=$('#askI').value.trim();draft.text=txt;if(!txt){toast('Escribe lo que comiste');return}
   const b=$('[data-action=calc]');b.disabled=true;b.textContent='Calculando…';draft.thumb='';
   if(sample){try{const r=await sample(`Eres nutricionista experto en tablas de composición (USDA FoodData Central y tabla colombiana ICBF). El usuario escribió lo que comió:\n"""${txt}"""\nSepara cada alimento. Si da gramos o ml, úsalos EXACTOS. Si da unidades, tazas o cucharadas, conviértelas a gramos típicos. Considera el método de cocción. Productos guardados por el usuario (por gramo): ${JSON.stringify(S.products.slice(0,15).map(p=>({n:p.name,kcal_g:r1(p.kPerG*100)/100})))}.\nResponde SOLO JSON: {"items":[{"nombre":"","gramos":n,"kcal":n,"proteina":n,"carbohidratos":n,"grasa":n}]}`,{modelTier:'default'});
@@ -776,9 +776,9 @@ document.addEventListener('click',e=>{const t=e.target;
       const r={id:old?old.id:Date.now().toString(36),em:d.em,title:d.title.trim().slice(0,60),why:d.why.trim().slice(0,80),due:d.due,type:d.type,target:d.type==='habitos'?null:tg,meas:d.meas,startVal:old&&old.type===d.type&&old.meas===d.meas?old.startVal:startVal,startD:old?old.startD:today(),habits:d.habits,done:old?old.done:{},ai:old?old.ai:''};
       if(old)S.challenges[d.i]=r;else S.challenges.unshift(r);save();closeModal();view='retos';render();if(!old)fiesta('¡Reto creado'+nm()+'!',r.title);break}
     case 'saveKey':{const k=$('#apiK').value.trim();if(!/^sk-ant-/.test(k)&&!isGem(k)){toast('Esa no parece una clave: la de Google empieza por AQ. o AIza y la de Claude por sk-ant-');break}
-      const msg=$('#keyMsg');msg.textContent='Probando tu clave…';el.disabled=true;apiKey=k;gemList=null;gemQS=false;gemBad.clear();gemSetOK('');
-      apiSample('Responde solo: ok').then(()=>{try{localStorage.setItem(KEYK,k)}catch(e){}sample=apiSample;canImg=true;const nx=afterAI;afterAI=null;if($('#modal').classList.contains('open'))closeModal();render();if(nx==='tip'&&$('[data-action=tip]'))tip();if(nx==='photo'){addForm();toast('Toca 📸 Foto del plato para tomarla')}fiesta('¡Listo'+nm()+'!','Fotos y consejos activados')},e=>{apiKey='';el.disabled=false;msg.textContent=errTxt(e)});break}
-    case 'testKey':{const msg=$('#keyMsg');msg.textContent='Probando…';apiSample('Responde solo: ok').then(()=>{msg.textContent='Tu clave funciona ✓'},e=>{msg.textContent=errTxt(e)});break}
+      const msg=$('#keyMsg');msg.textContent='Probando tu clave… (máximo unos 25 segundos)';el.disabled=true;apiKey=k;gemList=null;gemQS=false;gemBad.clear();gemSetOK('');
+      checkKey().then(()=>{try{localStorage.setItem(KEYK,k)}catch(e){}sample=apiSample;canImg=true;const nx=afterAI;afterAI=null;if($('#modal').classList.contains('open'))closeModal();render();if(nx==='tip'&&$('[data-action=tip]'))tip();if(nx==='photo'){addForm();toast('Toca 📸 Foto del plato para tomarla')}fiesta('¡Listo'+nm()+'!','Fotos y consejos activados')},e=>{apiKey='';el.disabled=false;msg.textContent=errTxt(e)});break}
+    case 'testKey':{const msg=$('#keyMsg');msg.textContent='Probando…';checkKey().then(()=>{msg.textContent='Tu clave funciona ✓'},e=>{msg.textContent=errTxt(e)});break}
     case 'delKey':try{localStorage.removeItem(KEYK)}catch(e){}apiKey='';sample=null;canImg=false;render();toast('Clave quitada');break;
     case 'toggleCarry':S.settings.carry=S.settings.carry===false;save();draft.v=+$('#limI').value||draft.v;drawLimit();render();break;
     case 'limAuto':S.profile.kcal=null;save();closeModal();render();toast('Límite automático: '+fmt(plan().goal)+' kcal ✓');break;
@@ -819,23 +819,28 @@ let gemOK='';try{gemOK=localStorage.getItem('fatless_gem_model')||''}catch(e){}
 function gemSetOK(m){if(m===gemOK)return;gemOK=m;try{localStorage.setItem('fatless_gem_model',m)}catch(e){}}
 /* Envía la clave en el encabezado; si Google la rechaza así (pasa con algunas claves AQ.), reintenta con la clave en el link. */
 const tfetch=(u,o,ms=90000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{...o,signal:c.signal}).catch(e=>{throw e&&e.name==='AbortError'?{code:'timeout'}:e}).finally(()=>clearTimeout(t))};
-async function gemFetch(url,init){const sep=url.includes('?')?'&':'?';let res=null;
-  if(!gemQS){try{res=await tfetch(url,{...init,headers:{...(init.headers||{}),'x-goog-api-key':apiKey}})}catch(e){if(e&&e.code==='timeout')throw e;res=null}
-    if(res&&![400,401,403].includes(res.status))return res}
-  try{const r2=await tfetch(url+sep+'key='+encodeURIComponent(apiKey),init);if(r2.ok)gemQS=true;return r2}catch(e){if(e&&e.code==='timeout')throw e;if(res)return res;throw{code:'offline'}}}
+async function gemFetch(url,init,ms){const sep=url.includes('?')?'&':'?',qurl=url+sep+'key='+encodeURIComponent(apiKey);let res=null,err='';
+  const tries=[];if(!gemQS)tries.push(()=>tfetch(url,{...init,headers:{...(init.headers||{}),'x-goog-api-key':apiKey}},ms));
+  tries.push(()=>tfetch(qurl,init,ms));
+  if(init.body)tries.push(()=>tfetch(qurl,{method:init.method,body:init.body},ms));/* petición simple, sin encabezados: el iPhone no la frena */
+  let tout=0;for(const [i,t] of tries.entries()){try{const r=await t();if(r.ok){if(i>0)gemQS=true;return r}if(!res||![400,401,403].includes(r.status))res=r;if(![400,401,403].includes(r.status))return r}catch(e){if(e&&e.code==='timeout'){tout++;continue}err=String(e&&(e.message||e.name)||e)}}
+  if(res)return res;if(tout&&!err)throw{code:'timeout'};throw{code:'offline',msg:err||'sin respuesta'}}
 async function gemModels(){
-  if(!gemList){gemList=[];try{const r=await gemFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{});const j=await r.json().catch(()=>({}));
+  if(!gemList){gemList=[];try{const r=await gemFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{},8000);const j=await r.json().catch(()=>({}));gemList=[];
     if(!r.ok){const m=String(j.error&&j.error.message||'');const code=r.status===401||r.status===403||/API key|credential|authenticat/i.test(m)?'bad_key':r.status===429?'gem_quota':'';if(code)throw{code,msg:(r.status+' '+m).trim()};j.models=[]}
     const ok=(j.models||[]).filter(x=>!/deprecat|no longer/i.test(x.description||'')).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>x.name.replace('models/','')).filter(n=>/gemini/.test(n)&&!/image|tts|audio|live|embed|thinking|computer|robotics/.test(n));
     const score=n=>(/flash/.test(n)?0:5)+(/lite/.test(n)?2:0)+(/preview|exp/.test(n)?1:0)-(/latest/.test(n)?.5:0)-parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1])/10;
     gemList=ok.sort((a,b)=>score(a)-score(b)).slice(0,5)}catch(e){if(e&&e.code)throw e}
     for(const d of ['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest'])if(!gemList.includes(d))gemList.push(d)}
   const L=gemList.filter(m=>!gemBad.has(m));return gemOK&&!gemBad.has(gemOK)?[gemOK,...L.filter(m=>m!==gemOK)]:L}
+async function checkKey(){
+  if(isGem(apiKey)){gemList=null;await gemModels();return}
+  await apiSample('Responde solo: ok',{timeout:20000})}
 async function apiSample(input,opts={}){const imgs=opts.images||[];
   if(isGem(apiKey)){const parts=[];for(const im of imgs)parts.push({inlineData:{mimeType:im.type||'image/jpeg',data:await b64(im)}});parts.push({text:String(input)});
     let last;const queue=await gemModels(),tried=new Set();for(let qi=0;qi<queue.length;qi++){const model=queue[qi];if(tried.has(model))continue;tried.add(model);
       const gurl=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,gbody=JSON.stringify({contents:[{role:'user',parts}],...(opts.json?{generationConfig:{responseMimeType:'application/json'}}:{})});
-      const res=await gemFetch(gurl,{method:'POST',headers:{'content-type':'application/json'},body:gbody});
+      const res=await gemFetch(gurl,{method:'POST',headers:{'content-type':'application/json'},body:gbody},45000);
       const j=await res.json().catch(()=>({}));
       if(res.ok){gemSetOK(model);const text=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');if(!text)throw{code:'api',msg:'Google no devolvió respuesta (puede ser por la foto). Intenta con otra.'};if(opts.onText)opts.onText({text});return{text}}
       const m=String(j.error&&j.error.message||'');last={code:/API key not valid|API_KEY_INVALID/i.test(m)||res.status===401||res.status===403?'bad_key':res.status===429?'gem_quota':'api',msg:(res.status+' '+m).trim()};
@@ -845,7 +850,7 @@ async function apiSample(input,opts={}){const imgs=opts.images||[];
   for(const im of imgs)content.push({type:'image',source:{type:'base64',media_type:im.type||'image/jpeg',data:await b64(im)}});
   content.push({type:'text',text:String(input)});
   let res;try{res=await tfetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:imgs.length||opts.modelTier==='complex'?'claude-sonnet-5-5':'claude-haiku-5-5',max_tokens:1200,messages:[{role:'user',content}]})})}catch(e){throw e&&e.code?e:{code:'offline'}}
+    body:JSON.stringify({model:imgs.length||opts.modelTier==='complex'?'claude-sonnet-5-5':'claude-haiku-5-5',max_tokens:1200,messages:[{role:'user',content}]})},opts.timeout||90000)}catch(e){throw e&&e.code?e:{code:'offline'}}
   const j=await res.json().catch(()=>({}));
   if(!res.ok){const m=String(j.error&&j.error.message||'');throw{code:res.status===401||res.status===403?'bad_key':res.status===429?'rate_limited':/credit|balance/i.test(m)?'no_credit':'api',msg:m}}
   const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');if(opts.onText)opts.onText({text});return{text}}
