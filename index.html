@@ -260,7 +260,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var APPV='6 dic 2026 · 07:40';
+var APPV='6 dic 2026 · 08:00';
 (function(){
 const KEY='misCalorias_v1';
 const $=s=>document.querySelector(s);
@@ -320,7 +320,7 @@ function plan(){const p=S.profile,cw=curW(),bmr=10*cw+6.25*p.h-5*ageOf(p)+(p.sex
   return{tdee:Math.round(tdee),auto,goal,prot,fat,carb,lose,weeks,lastW,floor,lostTot:p.startW-lastW}}
 const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches),IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 let lastSave=0;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-let saveT;function save(){setTimeout(()=>{try{nSync()}catch(e){}},0);try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);saveOK=localStorage.getItem(KEY)===j;if(saveOK)lastSave=Date.now();else warnStorage()}catch(e){saveOK=false;warnStorage()}
+let saveT;function save(){try{nLearn()}catch(e){}setTimeout(()=>{try{nSync()}catch(e){}},0);try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);saveOK=localStorage.getItem(KEY)===j;if(saveOK)lastSave=Date.now();else warnStorage()}catch(e){saveOK=false;warnStorage()}
   clearTimeout(saveT);if(ref)saveT=setTimeout(()=>{ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},700)}
 function warnStorage(){if($('#noSave'))return;const d=document.createElement('div');d.id='noSave';d.className='alert over';d.textContent='Este navegador no está guardando tus datos. Usa Ajustes › Copiar respaldo para no perderlos.';$('.app').insertBefore(d,$('#main'))}
 
@@ -751,6 +751,8 @@ function rkPreview(i){const r=S.challenges[i],P=plan(),v=pint(($('#rkI')||{}).va
 /* ===== Notificaciones (llegan aunque la app esté cerrada, vía el mensajero de Cloudflare) ===== */
 var nT=0,nLast='',nSub=null;
 function nSet(){const d={on:false,url:'',eat:'12:00',fast:true,water:true,wFrom:'08:00',wTo:'20:00',wEvery:2,meas:true,measDay:1,measTime:'07:30',night:true,nightTime:'20:30'};S.settings.notif={...d,...(S.settings.notif||{})};return S.settings.notif}
+/* Tu horario de comida se aprende solo de tu ayuno: si empiezas (o programas) el ayuno a otra hora, la hora de comer se corre sola */
+function nLearn(){if(!S.fast||!S.fast.start)return;const N=nSet(),e=new Date(S.fast.start+(S.fast.proto||20)*3600e3),v=hhmm(e.getHours()*60+e.getMinutes());if(N.eat!==v)N.eat=v}
 function nId(){let i='';try{i=localStorage.getItem('fatless_nid')||''}catch(e){}if(!i){i='f'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('fatless_nid',i)}catch(e){}}return i}
 const toMin=h=>{const [a,b]=String(h||'0:0').split(':').map(Number);return(a||0)*60+(b||0)},hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const hora=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
@@ -758,13 +760,13 @@ function nEvents(){const N=nSet(),out=[],now=Date.now(),proto=S.fast.proto||20,w
   const at=(d,h)=>{const x=new Date(d);x.setHours(0,toMin(h),0,0);return x.getTime()},tk=dk(new Date()),fs=S.fast.start,fEnd=fs?fs+proto*3600e3:null,lw=S.weights.length?S.weights[S.weights.length-1].d:null;
   for(let i=0;i<14;i++){const d=new Date(today);d.setDate(d.getDate()+i);const dkey=dk(d);
     if(N.fast){const ws=at(d,N.eat),we=ws+win*3600e3;
-      if(!(fEnd&&Math.abs(ws-fEnd)<8*3600e3))out.push({t:ws,title:'Terminó tu ayuno',body:`¡Lo lograste! Tienes ${win} h para comer, hasta las ${hora(we)}.`,tag:'fast'});
-      out.push({t:we-15*60e3,title:'Quedan 15 minutos para comer',body:'Después empieza tu ayuno.',tag:'fast'});
-      out.push({t:we,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h, hasta mañana a las ${hora(ws+24*3600e3)}.`,tag:'fast'})}
-    if(N.water&&!(dkey===tk&&wDay(tk)>=wGoal()))for(let m=toMin(N.wFrom);m<=toMin(N.wTo);m+=Math.max(1,+N.wEvery||2)*60)out.push({t:at(d,hhmm(m)),title:'Hora de tomar agua',body:dkey===tk?`Llevas ${fmt(wDay(tk))} de ${fmt(wGoal())} ml.`:`Tu meta de hoy: ${fmt(wGoal())} ml.`,tag:'water'});
+      if(!(fEnd&&Math.abs(ws-fEnd)<8*3600e3))out.push({t:ws,title:'🥗 Terminó tu ayuno',body:`¡Lo lograste! Tienes ${win} h para comer, hasta las ${hora(we)}.`,tag:'eat'});
+      out.push({t:we-15*60e3,title:'Quedan 15 minutos para comer',body:'Después empieza tu ayuno.',tag:'fastStart'});
+      out.push({t:we,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h, hasta mañana a las ${hora(ws+24*3600e3)}.`,tag:'fastStart'})}
+    if(N.water&&!(dkey===tk&&wDay(tk)>=wGoal()))for(let m=toMin(N.wFrom);m<=toMin(N.wTo);m+=Math.max(1,+N.wEvery||2)*60)out.push({t:at(d,hhmm(m)),title:'💧 Hora de tomar agua',body:dkey===tk?`Llevas ${fmt(wDay(tk))} de ${fmt(wGoal())} ml.`:`Tu meta de hoy: ${fmt(wGoal())} ml.`,tag:'water'});
     if(N.night)out.push({t:at(d,N.nightTime),title:'¿Cómo te fue hoy?',body:dkey===tk?`Llevas ${fmt(sum(items(tk)).k)} de ${fmt(limFor(tk).lim)} kcal. Anota lo que falte.`:'Anota lo que comiste y tu agua en Fatless.',tag:'night'});
     if(N.meas&&d.getDay()===+N.measDay&&lw!==dkey)out.push({t:at(d,N.measTime),title:'Registro semanal',body:'Pésate y toma tus medidas: abdomen, cintura, cadera y muslos.',tag:'meas',url:'./#progreso'})}
-  if(N.fast&&fEnd){out.push({t:fEnd,title:`¡Completaste ${proto} h de ayuno!`,body:'Ya puedes comer. Abre Fatless para terminarlo.',tag:'fast'});if(fs>now)out.push({t:fs,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h: termina a las ${hora(fEnd)}.`,tag:'fast'})}
+  if(N.fast&&fEnd){out.push({t:fEnd,title:`🥗 ¡Completaste ${proto} h de ayuno!`,body:'Ya puedes comer. Abre Fatless para terminarlo.',tag:'eat'});if(fs>now)out.push({t:fs,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h: termina a las ${hora(fEnd)}.`,tag:'fastStart'})}
   return out.filter(e=>e.t>now+30e3).sort((a,b)=>a.t-b.t)}
 function nSync(force){const N=S.settings&&S.settings.notif;if(!N||!N.on||!N.url||!nSub)return;clearTimeout(nT);
   nT=setTimeout(async()=>{const ev=nEvents(),sig=JSON.stringify(ev);if(!force&&sig===nLast)return;
@@ -793,7 +795,7 @@ function rNotif(){const N=nSet(),nx=nEvents().slice(0,4),ck=(k,t,sub)=>`<label c
   ${N.on?`<div class="alert" style="background:#22483e;margin:0 0 10px"><span>Activas: te llegan aunque Fatless esté cerrada.</span></div>`:`<p class="hint" style="margin:0 0 8px">Suenan con el celular bloqueado y quedan en la barra de notificaciones. Pega la dirección de tu mensajero de Cloudflare y toca Activar.</p>`}
   <label class="lab" for="nUrl">Dirección del mensajero</label><input class="field" id="nUrl" placeholder="https://fatless-avisos.TU-USUARIO.workers.dev" value="${esc(N.url)}" autocomplete="off" autocapitalize="off">
   <div class="btns" style="margin-top:10px;gap:8px">${N.on?`<button class="btn" data-action="nTest">Probar</button><button class="btn" data-action="nOn">Volver a conectar</button><button class="btn danger" data-action="nOff">Apagar</button>`:`<button class="add" data-action="nOn" style="width:100%">Activar notificaciones</button>`}</div><p class="status" id="nMsg"></p>
-  ${ck('fast','Ayuno','Cuando termina, 15 min antes de cerrar y cuando empieza')}
+  ${ck('fast','Ayuno','Se ajusta solo: cuando cambias la hora de tu ayuno o tu régimen (20:4, 16:8…), las alarmas se mueven solas')}
   <div class="pair">${tm('eat','Empiezo a comer a las')}<div><label class="lab">Ayuno empieza a las</label><div class="field" style="display:flex;align-items:center">${hora(new Date().setHours(0,toMin(N.eat)+(24-(S.fast.proto||20))*60,0,0))}</div></div></div>
   ${ck('water','Agua','Se callan cuando llegas a tu meta del día')}
   <div class="pair">${tm('wFrom','Desde')}${tm('wTo','Hasta')}<div><label class="lab" for="n_wEvery">Cada</label><select class="field" id="n_wEvery">${[1,2,3,4].map(h=>`<option value="${h}" ${+N.wEvery===h?'selected':''}>${h} ${h>1?'horas':'hora'}</option>`).join('')}</select></div></div>
