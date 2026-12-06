@@ -260,7 +260,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var APPV='6 dic 2026 · 08:00';
+var APPV='6 dic 2026 · 08:45';
 (function(){
 const KEY='misCalorias_v1';
 const $=s=>document.querySelector(s);
@@ -384,6 +384,32 @@ const fState=()=>!S.fast.start?'off':S.fast.start>Date.now()?'plan':'on';
 const fmtT=t=>new Date(t).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'});
 function eatLeft(){const F=S.fast;if(fState()==='plan')return{ms:F.start-Date.now(),until:F.start,win:(24-F.proto)*36e5};
   const last=S.fasts[S.fasts.length-1];if(fState()==='off'&&last){const until=last.end+(24-F.proto)*36e5;if(until>Date.now())return{ms:until-Date.now(),until,win:(24-F.proto)*36e5}}return null}
+/* ===== Coach de ayuno: le cuentas cómo te sientes y te dice qué hacer sin romper el ayuno ===== */
+const FC_CHIPS=['Tengo mucha hambre','Me duele la cabeza','Estoy ansiosa','Tengo antojo de dulce','Me siento mareada','Me da sueño y no tengo energía'];
+function fcState(){const F=S.fast;if(!S.fchat||S.fchat.start!==F.start)S.fchat={start:F.start,msgs:[]};return S.fchat}
+const fcBubble=m=>`<div style="display:flex;${m.r==='u'?'justify-content:flex-end':''};margin:6px 0"><div style="max-width:86%;padding:9px 13px;border-radius:16px;${m.r==='u'?'background:#5b4bb7;border-bottom-right-radius:4px':'background:#2a3062;border:1px solid var(--line);border-bottom-left-radius:4px'};white-space:pre-wrap;line-height:1.35">${esc(m.t)}</div></div>`;
+function rFastChat(){const C=fcState();
+  return`<span class="label purple">¿Cómo te sientes?</span><div class="card"><p class="hint" style="margin:0 0 6px">Cuéntame qué te está pasando y te digo qué hacer ahora mismo sin romper tu ayuno.</p>
+  <div id="fcLog" style="max-height:340px;overflow:auto">${C.msgs.map(fcBubble).join('')}</div>
+  <div class="plist" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0;padding-bottom:4px">${FC_CHIPS.map(t=>`<button class="chip" data-fc="${esc(t)}" style="flex:none;flex-direction:row;padding:7px 12px">${esc(t)}</button>`).join('')}</div>
+  <div style="display:flex;gap:8px"><input class="field" id="fcI" placeholder="Ej: tengo mucha hambre ahorita" autocomplete="off" style="flex:1"><button class="add" data-action="fcSend" style="flex:none;padding:0 18px">Enviar</button></div>
+  ${C.msgs.length?'<button class="ghost" data-action="fcClear" style="margin-top:8px">Borrar conversación</button>':''}</div>`}
+function fcOffline(q){const t=norm(q);
+  if(/marea|desmay|tembl|sudor frio|palpit|pecho|vision|vomit|muy mal/.test(t))return 'Eso no es normal en un ayuno. Rómpelo ya con algo suave: un vaso de leche, un banano o un poco de queso, siéntate y toma agua. Si no se te pasa en unos minutos o es fuerte, busca atención médica.';
+  if(/cabeza/.test(t))return '1) Toma un vaso grande de agua con una pizca de sal.\n2) Un tinto o café negro sin azúcar ayuda.\n3) Descansa los ojos 10 minutos lejos de la pantalla.\nSi el dolor es fuerte o no se quita, rompe el ayuno con algo suave.';
+  if(/ansi|nervio|estres/.test(t))return '1) Respira: 4 segundos inhalas, 6 exhalas, 5 veces.\n2) Sal a caminar 10 minutos.\n3) Toma una aromática de manzanilla sin azúcar.\nLa ansiedad baja en 15–20 minutos; tú puedes.';
+  if(/dulce|antojo/.test(t))return '1) Cepíllate los dientes: el sabor a menta corta el antojo.\n2) Toma agua con gas o una aromática de canela sin azúcar.\n3) Ocupa las manos 15 minutos. El antojo es una ola y pasa.';
+  if(/sueno|energia|cansad/.test(t))return '1) Agua con una pizca de sal.\n2) Un tinto sin azúcar.\n3) Camina 5 minutos o estírate.\nSi te sientes débil de verdad, rompe el ayuno: tu salud va primero.';
+  return '1) Toma un vaso grande de agua (o con gas).\n2) Un tinto o una aromática sin azúcar.\n3) Distráete 15–20 minutos: camina, llama a alguien o haz algo con las manos.\nEl hambre llega en olas y se va. ¡Vas muy bien!'}
+async function fcSend(txt){const q=String(txt||(($('#fcI')||{}).value)||'').trim();if(!q)return;const C=fcState(),F=S.fast;C.msgs.push({r:'u',t:q});C.msgs=C.msgs.slice(-30);
+  const a={r:'a',t:'Pensando…'};C.msgs.push(a);const log=$('#fcLog'),draw=()=>{const l=$('#fcLog');if(l){l.innerHTML=C.msgs.map(fcBubble).join('');l.scrollTop=l.scrollHeight}};if($('#fcI'))$('#fcI').value='';draw();
+  if(!sample){a.t=fcOffline(q)+'\n\n(Activa la IA en Perfil para respuestas más personalizadas.)';save();draw();return}
+  const el=Date.now()-F.start,tg=F.proto*36e5,hist=C.msgs.slice(0,-1).slice(-8).map(m=>(m.r==='u'?'Ella: ':'Tú: ')+m.t).join('\n');
+  try{await sample(`Eres una coach de ayuno intermitente, cálida, cercana y práctica${S.settings.name?', hablándole a '+S.settings.name:''} (Colombia). Ahora mismo está ayunando: lleva ${hm(el)} h de ${F.proto} h${el<tg?` (le faltan ${hm(tg-el)} h)`:' (ya cumplió su meta)'}. Son las ${new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})}.
+Conversación hasta ahora:\n${hist}
+Responde a lo último que dijo, en español, máximo 90 palabras, sin títulos: 2 a 4 cosas concretas que puede hacer YA sin romper el ayuno (agua, agua con gas, pizca de sal en el agua, tinto o café negro sin azúcar, aromáticas sin azúcar, caminar, respirar, cepillarse los dientes, distraerse, descansar) y una frase corta de ánimo o de por qué le pasa (el hambre viene en olas de 15–20 minutos).
+SEGURIDAD (lo más importante): si menciona mareo fuerte, desmayo, temblor, sudor frío, palpitaciones, dolor en el pecho, visión borrosa, vómito, embarazo, diabetes o medicamentos, o se siente muy mal: dile con cariño que rompa el ayuno ya con algo suave y que busque atención médica si no mejora. Nunca la presiones a seguir si se siente mal; no sugieras alargar el ayuno ni comer menos de lo sano.`,{modelTier:'quick',cache:false,onText:({text})=>{a.t=text;draw()}});save()}
+  catch(e){a.t=fcOffline(q);save();draw()}}
 function rAyuno(){const F=S.fast,st=fState(),el=st==='on'?Date.now()-F.start:0,tg=F.proto*36e5,h=el/36e5,E=eatLeft();let curP=-1;PHASES.forEach((p,i)=>{if(st==='on'&&h>=p[0])curP=i});
   const hist=S.fasts.slice(-10).reverse();
   const ringFrac=st==='on'?Math.min(1,el/tg):E?1-E.ms/E.win:0,eat=st!=='on'&&E;
@@ -399,7 +425,7 @@ function rAyuno(){const F=S.fast,st=fState(),el=st==='on'?Date.now()-F.start:0,t
     ${st==='on'?`<button class="add" data-action="endFast" style="width:100%">Terminar ayuno</button><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Cambiar cuándo empezó</summary>${pick}<button class="add blue" data-action="startFastAt" style="width:100%;margin-top:10px">Guardar inicio</button></details>`
       :st==='plan'?`<div class="btns" style="width:100%"><button class="add mint" data-action="startFast" style="flex:1">Empezar ya</button><button class="btn danger" data-action="cancelFast" style="flex:1">Cancelar</button></div><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Cambiar la hora</summary>${pick}<button class="add blue" data-action="startFastAt" style="width:100%;margin-top:10px">Guardar</button></details>`
       :`${pick}<button class="add mint" data-action="startFastAt" style="width:100%;margin-top:10px">Empezar ayuno</button><p class="note">Por defecto es ahora. Si empezaste antes (por ejemplo anoche), pon ese día y hora y cuenta desde ahí. Si pones una hora que aún no llega, te muestro el tiempo que te queda para comer.</p>`}</div>
-  <span class="label purple">Fases aproximadas</span><div class="card"><div class="phase">${PHASES.map((p,i)=>`<b class="${i===curP?'now':''}">${p[0]} h+</b><span class="${i===curP?'now':''}">${p[1]}</span>`).join('')}</div><p class="note">Las horas varían según la persona y lo que comiste antes: tómalas como guía.</p></div>
+  ${st==='on'?rFastChat():''}<span class="label purple">Fases aproximadas</span><div class="card"><div class="phase">${PHASES.map((p,i)=>`<b class="${i===curP?'now':''}">${p[0]} h+</b><span class="${i===curP?'now':''}">${p[1]}</span>`).join('')}</div><p class="note">Las horas varían según la persona y lo que comiste antes: tómalas como guía.</p></div>
   <span class="label">Últimos ayunos</span><div class="card">${hist.length?hist.map(f=>{const d=(f.end-f.start)/36e5,ok=d>=f.target;return`<div class="tx"><div class="em">${ok?'✅':'⏳'}</div><div class="info"><b>${new Date(f.start).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short'})}</b><span>${fmtT(f.start)} → ${fmtT(f.end)} · meta ${f.target} h</span></div><div style="text-align:right"><div class="amt n ${ok?'good':''}">${String(r1(d)).replace('.',',')} h</div>${d>f.target?`<small class="good" style="font-weight:800">+${hm((d-f.target)*36e5)} extra</small>`:''}</div><button class="mini" data-delf="${f.start}" aria-label="Borrar">🗑️</button></div>`}).join(''):empty('🌙','Tus ayunos terminados aparecen aquí.')}</div>`}
 
 /* Balance semanal: lo que te pases un día se descuenta de los días siguientes (máx. 500 kcal por día, sin bajar del mínimo), y vence a los 7 días. */
@@ -1019,6 +1045,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const am=t.closest('[data-addmeal]');if(am){addForm(null,am.dataset.addmeal);return}
   const ms=t.closest('[data-mealset]');if(ms){const n=ms.dataset.mealset,L=new Set(S.settings.meals||[]);if(L.has(n)){if(L.size===1){toast('Deja al menos una comida');return}L.delete(n)}else L.add(n);S.settings.meals=[...(S.settings.meals||[]).filter(x=>L.has(x)),...[...L].filter(x=>!(S.settings.meals||[]).includes(x))];ms.classList.toggle('on',L.has(n));save();return}
   const dm=t.closest('[data-delm]');if(dm){S.measures=S.measures.filter(m=>m.d!==dm.dataset.delm);save();render();return}
+  {const fc=t.closest('[data-fc]');if(fc){fcSend(fc.dataset.fc);return}}
   const el=t.closest('[data-action],[data-del],[data-delf],[data-delw],[data-proto],[data-prod],[data-rm]');if(!el)return;const d=el.dataset,P=plan();
   if(d.del){S.days[K()]=items().filter(i=>i.id!==d.del);save();render();toast('Eliminado')}
   else if(d.delf){S.fasts=S.fasts.filter(f=>String(f.start)!==d.delf);save();render()}
@@ -1052,6 +1079,8 @@ document.addEventListener('click',e=>{const t=e.target;
     case 'aiFood':aiFood();break;
     case 'checkUpd':checkUpdate(true);break;
     case 'nOn':nEnable();break;
+    case 'fcSend':fcSend();break;
+    case 'fcClear':S.fchat={start:S.fast.start,msgs:[]};save();render();break;
     case 'nTest':nTest();break;
     case 'nOff':nOff();break;
     case 'manualAdd':{const n=($('#mN').value||'').trim()||'Alimento',k=numD($('#mK').value),g=numD($('#mG').value);if(!(k>0)){toast('Escribe las kcal que trae en 100 g');$('#mK').focus();break}if(!(g>0)){toast('Escribe cuántos gramos comiste');$('#mG').focus();break}
@@ -1126,7 +1155,7 @@ document.addEventListener('input',e=>{if(e.target.id==='pBirth'){birthLive();sav
 document.addEventListener('change',e=>{if(/^n_\w+$/.test(e.target.id||'')){const N=nSet(),k=e.target.id.slice(2);N[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;save();if(view==='perfil')render();return}
   if(e.target.id==='pBirth')birthLive();if(view==='perfil'&&/^(sName|pSex|pBirth|pH|pT|pW|pSW|pSD|pAct|pRate|pFast|pK|pM_\w+)$/.test(e.target.id)){savePerfil();toast('Guardado ✓');return}if((e.target.id==='rType'||e.target.id==='rM')&&draft&&draft.reto){readReto();if(e.target.id==='rType')draft.target='';drawReto();return}const k=e.target.dataset.photo;if(!k)return;if(draft&&draft.label){draft.name=$('#lN').value}photo(e.target.files[0],k);e.target.value=''});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='wAdd'){e.preventDefault();const b=$('[data-action=waterAddMl]');if(b)b.click()}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();e.target.blur();if(!fRes.length)aiFood()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='wAdd'){e.preventDefault();const b=$('[data-action=waterAddMl]');if(b)b.click()}if(e.key==='Enter'&&e.target.id==='fcI'){e.preventDefault();fcSend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();e.target.blur();if(!fRes.length)aiFood()}});
 var lastFS=fState();
 setInterval(()=>{const st=fState(),F=S.fast;if(st!==lastFS)return;const ft=$('#fTime'),ht=$('#hTime'),hl=$('#hLeft'),he=$('#hEat');if(!ft&&!ht&&!he)return;
   if(st==='on'){const el=Date.now()-F.start,tg=F.proto*36e5;if(ft){ft.textContent=hms(el);$('#fRing').style.strokeDashoffset=276.5*(1-Math.min(1,el/tg));const fx=$('#fExtra'),fl=$('#fLbl');if(el>=tg){if(fx){fx.style.display='';fx.textContent='+'+hms(el-tg)+' extra'}if(fl)fl.textContent='meta cumplida'}}if(ht)ht.textContent=hms(el);if(hl){hl.textContent=el>=tg?'🎉 +'+hms(el-tg)+' extra':'faltan '+hms(tg-el);hl.classList.toggle('good',el>=tg)}}
