@@ -257,7 +257,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var APPV='6 dic 2026 · 11:15';
+var APPV='6 dic 2026 · 12:15';
 (function(){
 const KEY='misCalorias_v1';
 const $=s=>document.querySelector(s);
@@ -419,11 +419,11 @@ function rAyuno(){const F=S.fast,st=fState(),el=st==='on'?Date.now()-F.start:0,t
       :st==='plan'?`Tu ayuno empieza ${fmtT(F.start)} · hasta esa hora puedes comer`
       :E?`Tu ventana para comer cierra ${fmtT(E.until)} · ahí empieza tu próximo ayuno`:'Ventana para comer: '+(24-F.proto)+' horas'}</p>
     <div class="pills">${PROTOS.map(p=>`<button class="pill ${p===F.proto?'on':''}" data-proto="${p}">${p===23?'OMAD':p+':'+(24-p)}</button>`).join('')}</div>
-    ${st==='on'?`<button class="add" data-action="endFast" style="width:100%">Terminar ayuno</button><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Cambiar cuándo empezó</summary>${pick}<button class="add blue" data-action="startFastAt" style="width:100%;margin-top:10px">Guardar inicio</button></details>`
+    ${st==='on'?`<button class="add" data-action="endFast" style="width:100%">Terminar ayuno</button><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Terminé antes (a otra hora)</summary>${dtPick('eDay','eTime',Date.now())}<button class="add mint" data-action="endFastAt" style="width:100%;margin-top:10px">Terminar a esa hora</button></details><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Cambiar cuándo empezó</summary>${pick}<button class="add blue" data-action="startFastAt" style="width:100%;margin-top:10px">Guardar inicio</button></details>`
       :st==='plan'?`<div class="btns" style="width:100%"><button class="add mint" data-action="startFast" style="flex:1">Empezar ya</button><button class="btn danger" data-action="cancelFast" style="flex:1">Cancelar</button></div><details style="width:100%;margin-top:12px;text-align:left"><summary class="note" style="cursor:pointer">Cambiar la hora</summary>${pick}<button class="add blue" data-action="startFastAt" style="width:100%;margin-top:10px">Guardar</button></details>`
-      :`${pick}<button class="add mint" data-action="startFastAt" style="width:100%;margin-top:10px">Empezar ayuno</button><p class="note">Por defecto es ahora. Si empezaste antes (por ejemplo anoche), pon ese día y hora y cuenta desde ahí. Si pones una hora que aún no llega, te muestro el tiempo que te queda para comer.</p>`}</div>
+      :`${E&&S.fasts.length?`<button class="ghost" data-editf="${S.fasts.length-1}" style="margin:0 0 10px">Cambiar a qué hora terminé mi último ayuno</button>`:''}${pick}<button class="add mint" data-action="startFastAt" style="width:100%;margin-top:10px">Empezar ayuno</button><p class="note">Por defecto es ahora. Si empezaste antes (por ejemplo anoche), pon ese día y hora y cuenta desde ahí. Si pones una hora que aún no llega, te muestro el tiempo que te queda para comer.</p>`}</div>
   ${st==='on'?rFastChat():''}<span class="label purple">🌙 Fases aproximadas</span><div class="card"><div class="phase">${PHASES.map((p,i)=>`<b class="${i===curP?'now':''}">${p[0]} h+</b><span class="${i===curP?'now':''}">${p[1]}</span>`).join('')}</div><p class="note">Las horas varían según la persona y lo que comiste antes: tómalas como guía.</p></div>
-  <span class="label">📅 Últimos ayunos</span><div class="card">${hist.length?hist.map(f=>{const d=(f.end-f.start)/36e5,ok=d>=f.target;return`<div class="tx"><div class="em">${ok?'✅':'⏳'}</div><div class="info"><b>${new Date(f.start).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short'})}</b><span>${fmtT(f.start)} → ${fmtT(f.end)} · meta ${f.target} h</span></div><div style="text-align:right"><div class="amt n ${ok?'good':''}">${String(r1(d)).replace('.',',')} h</div>${d>f.target?`<small class="good" style="font-weight:800">+${hm((d-f.target)*36e5)} extra</small>`:''}</div><button class="mini" data-delf="${f.start}" aria-label="Borrar">🗑️</button></div>`}).join(''):empty('🌙','Tus ayunos terminados aparecen aquí.')}</div>`}
+  <span class="label">📅 Últimos ayunos</span><div class="card">${hist.length?hist.map(f=>{const d=(f.end-f.start)/36e5,ok=d>=f.target;return`<div class="tx"><div class="em">${ok?'✅':'⏳'}</div><div class="info"><b>${new Date(f.start).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short'})}</b><span>${fmtT(f.start)} → ${fmtT(f.end)} · meta ${f.target} h</span></div><div style="text-align:right"><div class="amt n ${ok?'good':''}">${String(r1(d)).replace('.',',')} h</div>${d>f.target?`<small class="good" style="font-weight:800">+${hm((d-f.target)*36e5)} extra</small>`:''}</div><button class="mini" data-editf="${S.fasts.indexOf(f)}" aria-label="Editar">✏️</button><button class="mini" data-delf="${f.start}" aria-label="Borrar">🗑️</button></div>`}).join(''):empty('🌙','Tus ayunos terminados aparecen aquí.')}</div>`}
 
 /* Balance semanal: lo que te pases un día se descuenta de los días siguientes (máx. 500 kcal por día, sin bajar del mínimo), y vence a los 7 días. */
 const MAXCUT=500,nextKey=k=>{const d=pd(k);d.setDate(d.getDate()+1);return dk(d)},dayDiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -775,7 +775,7 @@ function rkPreview(i){const r=S.challenges[i],P=plan(),v=pint(($('#rkI')||{}).va
 var nT=0,nLast='',nSub=null;
 function nSet(){const d={on:false,url:'',eat:'12:00',fast:true,water:true,wFrom:'08:00',wTo:'20:00',wEvery:2,meas:true,measDay:1,measTime:'07:30',night:true,nightTime:'20:30'};S.settings.notif={...d,...(S.settings.notif||{})};return S.settings.notif}
 /* Tu horario de comida se aprende solo de tu ayuno: si empiezas (o programas) el ayuno a otra hora, la hora de comer se corre sola */
-function nLearn(){if(!S.fast||!S.fast.start)return;const N=nSet(),e=new Date(S.fast.start+(S.fast.proto||20)*3600e3),v=hhmm(e.getHours()*60+e.getMinutes());if(N.eat!==v)N.eat=v}
+function nLearn(){if(!S.fast)return;let e=null;if(S.fast.start)e=new Date(S.fast.start+(S.fast.proto||20)*3600e3);else{const L=S.fasts[S.fasts.length-1];if(L&&L.end&&Date.now()-L.end<36*3600e3)e=new Date(L.end)}if(!e)return;const N=nSet(),v=hhmm(e.getHours()*60+e.getMinutes());if(N.eat!==v)N.eat=v}
 function nId(){let i='';try{i=localStorage.getItem('fatless_nid')||''}catch(e){}if(!i){i='f'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('fatless_nid',i)}catch(e){}}return i}
 const toMin=h=>{const [a,b]=String(h||'0:0').split(':').map(Number);return(a||0)*60+(b||0)},hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const hora=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
@@ -985,7 +985,14 @@ function afterAdd(before,after,goal){
   return false}
 const overLine=(extra)=>{const P={goal:limFor(K()).lim},b=sum(items()).k,a=b+extra;return`Con esto llegas a ${fmt(a)} de ${fmt(P.goal)} kcal${a>P.goal?` · te pasarías por ${fmt(a-P.goal)}`:` · te quedarían ${fmt(P.goal-a)}`}`};
 const overCls=extra=>sum(items()).k+extra>limFor(K()).lim?'bad':'good';
-function endFast(){const F=S.fast,d=(Date.now()-F.start)/36e5;S.fasts.push({start:F.start,end:Date.now(),target:F.proto});F.start=null;const ok=d>=F.proto;if(ok)fiesta('¡Lo lograste'+nm()+'!','Ayuno de '+String(r1(d)).replace('.',',')+' h'+(d-F.proto>=.05?' · +'+hm((d-F.proto)*36e5)+' extra':''));return ok}
+const dtPick=(di,ti,t)=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`<div class="pair" style="width:100%;text-align:left;margin-top:8px"><div><label class="lab" for="${di}">Día</label><input class="field" type="date" id="${di}" value="${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}"></div><div><label class="lab" for="${ti}">Hora</label><input class="field" type="time" id="${ti}" value="${p(d.getHours())}:${p(d.getMinutes())}"></div></div>`};
+const dtRead=(di,ti)=>{const d=($('#'+di)||{}).value,t=($('#'+ti)||{}).value;if(!d||!t)return null;const [y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h,mi).getTime()};
+let fEditIx=null;
+function fEditModal(ix){const f=S.fasts[ix];if(!f)return;fEditIx=ix;
+  openModal(head('Editar ayuno')+`<p class="hint" style="margin:0">Corrige cuándo empezaste y cuándo terminaste. Tus notificaciones se ajustan solas.</p>
+  <b style="display:block;margin-top:10px">Empecé</b>${dtPick('xsD','xsT',f.start)}<b style="display:block;margin-top:12px">Terminé</b>${dtPick('xeD','xeT',f.end)}
+  <div class="btns" style="margin-top:14px"><button class="ghost" data-action="close">Cancelar</button><button class="add" data-action="saveFastEdit">Guardar</button></div>`)}
+function endFast(at){const F=S.fast,end=Math.min(Date.now(),Math.max(F.start+60e3,at||Date.now())),d=(end-F.start)/36e5;S.fasts.push({start:F.start,end,target:F.proto});F.start=null;const ok=d>=F.proto;if(ok)fiesta('¡Lo lograste'+nm()+'!','Ayuno de '+String(r1(d)).replace('.',',')+' h'+(d-F.proto>=.05?' · +'+hm((d-F.proto)*36e5)+' extra':''));return ok}
 
 /* ===== Claude (solo en la versión de Claude) ===== */
 const getJSON=t=>{const x=String(t||'').replace(/```(json)?/gi,''),a=x.indexOf('{'),b=x.lastIndexOf('}');if(a<0||b<a)throw{msg:'La IA no devolvió un resultado claro. Intenta de nuevo con otra foto.'};try{return JSON.parse(x.slice(a,b+1))}catch(e){throw{msg:'La IA no devolvió un resultado claro. Intenta de nuevo.'}}};
@@ -1065,6 +1072,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const ms=t.closest('[data-mealset]');if(ms){const n=ms.dataset.mealset,L=new Set(S.settings.meals||[]);if(L.has(n)){if(L.size===1){toast('Deja al menos una comida');return}L.delete(n)}else L.add(n);S.settings.meals=[...(S.settings.meals||[]).filter(x=>L.has(x)),...[...L].filter(x=>!(S.settings.meals||[]).includes(x))];ms.classList.toggle('on',L.has(n));save();return}
   const dm=t.closest('[data-delm]');if(dm){S.measures=S.measures.filter(m=>m.d!==dm.dataset.delm);save();render();return}
   {const fc=t.closest('[data-fc]');if(fc){fcSend(fc.dataset.fc);return}}
+  {const fe=t.closest('[data-editf]');if(fe&&!t.closest('.sheet')){fEditModal(+fe.dataset.editf);return}}
   const ed=t.closest('[data-edit]');if(ed&&!t.closest('.sheet')){editItem(ed.dataset.edit);return}
   const el=t.closest('[data-action],[data-del],[data-delf],[data-delw],[data-proto],[data-prod],[data-rm]');if(!el)return;const d=el.dataset,P=plan();
   if(d.del){S.days[K()]=items().filter(i=>i.id!==d.del);save();render();toast('Eliminado')}
@@ -1101,6 +1109,8 @@ document.addEventListener('click',e=>{const t=e.target;
     case 'nOn':nEnable();break;
     case 'fcSend':fcSend();break;
     case 'eSave':eSave();break;
+    case 'endFastAt':{const t=dtRead('eDay','eTime');if(!t||t<=S.fast.start){toast('Esa hora es antes de que empezaras');break}if(t>Date.now()+60e3){toast('Esa hora aún no llega');break}const ok=endFast(t);save();render();if(!ok)toast('Ayuno guardado. ¡La próxima lo logras! 💜');break}
+    case 'saveFastEdit':{const f=S.fasts[fEditIx],a=dtRead('xsD','xsT'),b=dtRead('xeD','xeT');if(!f||!a||!b)break;if(b<=a){toast('El final debe ser después del inicio');break}if(b>Date.now()+60e3){toast('Esa hora aún no llega');break}f.start=a;f.end=b;S.fasts.sort((x,y)=>x.end-y.end);save();closeModal();render();toast('Ayuno actualizado');break}
     case 'eDel':{if(editing){S.days[K()]=items().filter(i=>i.id!==editing.id);editing=null;save();closeModal();render();toast('Eliminado')}break}
     case 'fcClear':S.fchat={start:S.fast.start,msgs:[]};save();render();break;
     case 'nTest':nTest();break;
