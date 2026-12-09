@@ -257,7 +257,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var APPV='6 dic 2026 · 12:15';
+var APPV='8 dic 2026 · 11:45';
 (function(){
 const KEY='misCalorias_v1';
 const $=s=>document.querySelector(s);
@@ -549,14 +549,34 @@ function retoCard(r,i){const st=retoStats(r),d=today(),over=st.left<0;
   <div class="card" style="margin-bottom:12px">
     <div class="mac"><div class="meta"><b>${r.type==='peso'?`${String(r1(r.startVal)).replace('.',',')} → ${String(r1(st.cur)).replace('.',',')} → ${String(r1(r.target)).replace('.',',')} kg`:r.type==='medida'?`${String(r1(r.startVal)).replace('.',',')} → ${String(r1(st.cur)).replace('.',',')} → ${String(r1(r.target)).replace('.',',')} cm`:'Hábitos cumplidos'}</b><span class="n">${Math.round(st.pct*100)}%</span></div><div class="bar"><i class="leaf" style="width:${st.pct*100}%"></i></div></div>
     <div class="mac"><div class="meta"><span>Tiempo transcurrido</span><span class="n">${Math.round(Math.min(1,st.elapsed)*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,st.elapsed*100)}%"></i></div></div>
-    ${r.type!=='habitos'?`<p class="explain">Hábitos cumplidos hasta hoy: <b>${Math.round(st.hab*100)}%</b></p>`:''}</div>
+    ${r.type!=='habitos'?`<p class="explain">Hábitos cumplidos hasta hoy: <b>${Math.round(st.hab*100)}%</b></p>`:''}${(()=>{let d=0,t=0;for(const a of Object.values(S.daily||{}))for(const x of a)if(x.r===i&&x.ok!=null){t++;if(x.ok)d++}return t?`<p class="explain">Compromisos diarios de este reto: <b>${d} de ${t} cumplidos</b></p>`:''})()}</div>
   <span class="label purple" style="margin-top:6px">Cómo lograrlo</span><div class="card" style="margin-bottom:12px">${over?`<p class="tipbox" style="margin:0">Tu reto terminó. ${st.pct>=.95?'¡Lo cumpliste! 🎉':'Avanzaste un '+Math.round(st.pct*100)+'%, y eso cuenta muchísimo ♥'}</p><div class="actions"><button class="btn" data-retodel="${i}">Borrar</button><button class="add" data-retodone="${i}">Guardar como terminado</button></div>`:retoPlan(r,i)}
     ${sample?`<button class="ghost" data-retoai="${i}" style="width:100%">${r.ai?'Actualizar':'Crear'} mi plan con IA</button><div class="tipbox" id="rAI${i}">${esc(r.ai||'')}</div>`:''}</div>
   <span class="label" style="margin-top:6px">Hoy</span><div class="card" style="margin-bottom:12px">${r.habits.map(h=>{const ok=habOK(h,d,r);return`<div class="tx" ${h.auto?'':`data-hab="${i}|${esc(h.k)}" style="cursor:pointer"`}><div class="em" style="${ok?'background:var(--mint)':''}">${ok?'✓':esc(h.e)}</div><div class="info"><b>${esc(h.t)}</b><span>${h.auto?(ok?'Cumplido según tus registros':'Se marca solo con tus registros'):(ok?'¡Hecho! Toca para desmarcar':'Toca cuando lo cumplas')}</span></div></div>`}).join('')}
     <p class="explain">Últimos 7 días: ${[...Array(7)].map((_,j)=>{const k=addDays(d,j-6);if(k<r.startD)return'·';const n=r.habits.filter(h=>habOK(h,k,r)).length;return n===r.habits.length?'🟢':n?'🟡':'⚪'}).join(' ')}</p>
     <div class="btns" style="margin-top:8px"><button class="btn" data-retoedit="${i}">Editar reto</button><button class="btn danger" data-retodel="${i}">Borrar</button></div></div>`}
+/* ===== Compromisos del día: lo que te propones hoy y en la noche marcas si lo cumpliste ===== */
+function dailyOf(k){S.daily=S.daily||{};return S.daily[k]||[]}
+function dayAdd(k,n){const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return dk(d)}
+function dStats(){const D=S.daily||{};let done=0,tot=0,streak=0;const t=dk(new Date());
+  for(let i=0;i<7;i++){const a=(D[dayAdd(t,-i)]||[]).filter(x=>x.ok!=null);tot+=a.length;done+=a.filter(x=>x.ok).length}
+  for(let i=1;i<400;i++){const a=D[dayAdd(t,-i)]||[];if(!a.length||a.some(x=>x.ok!==true))break;streak++}
+  const today=D[t]||[];if(today.length&&today.every(x=>x.ok===true))streak++;return{done,tot,streak}}
+function dFreq(k){const c={},have=new Set(dailyOf(k).map(x=>norm(x.t)));for(const a of Object.values(S.daily||{}))for(const x of a){const n=norm(x.t);if(!have.has(n)){c[n]=c[n]||{t:x.t,n:0};c[n].n++}}return Object.values(c).sort((a,b)=>b.n-a.n).slice(0,6)}
+function rDaily(){const k=K(),a=dailyOf(k),act=S.challenges.filter(r=>!r.closed),yest=dailyOf(dayAdd(k,-1)),st=dStats(),fr=dFreq(k),night=new Date().getHours()>=18||!isToday(),pend=a.filter(x=>x.ok==null).length;
+  const rn=i=>{const r=S.challenges[i];return r?esc(r.em||'🏆')+' '+esc(r.title||'Reto'):''};
+  return`<span class="label first">✅ Compromisos ${isToday()?'de hoy':'del día'}</span><div class="card">
+  <p class="hint" style="margin:0 0 8px">Escribe lo que te propones hoy y en la noche marca si lo cumpliste.</p>
+  ${a.map(x=>`<div class="tx"><div class="em">${x.ok===true?'✅':x.ok===false?'❌':'⬜'}</div><div class="info"><b>${esc(x.t)}</b><span>${x.r!=null&&S.challenges[x.r]?rn(x.r)+' · ':''}${x.ok==null?'Pendiente':x.ok?'¡Cumplido!':'Esta vez no'}</span></div><button class="mini" data-dok="${x.id}" data-v="1" aria-label="Lo cumplí" style="${x.ok===true?'background:#2f9e74':''}">✓</button><button class="mini" data-dok="${x.id}" data-v="0" aria-label="No lo cumplí" style="${x.ok===false?'background:#b5455a':''}">✕</button><button class="mini" data-ddel="${x.id}" aria-label="Borrar">🗑️</button></div>`).join('')}
+  ${a.length&&pend&&night?`<p class="note" style="margin:6px 0">Hora de revisar: ¿cumpliste ${pend>1?'tus '+pend+' compromisos':'tu compromiso'}? Toca ✓ o ✕.</p>`:''}
+  <div style="display:flex;gap:8px;margin-top:10px"><input class="field" id="dT" placeholder="Ej: hoy no como fritos" autocomplete="off" style="flex:1"><button class="add" data-action="addDaily" style="flex:none;padding:0 16px">Agregar</button></div>
+  ${act.length?`<label class="lab" for="dR" style="margin-top:8px">¿Para qué reto? (opcional)</label><select class="field" id="dR"><option value="">Ninguno</option>${act.map(r=>`<option value="${S.challenges.indexOf(r)}">${rn(S.challenges.indexOf(r))}</option>`).join('')}</select>`:''}
+  ${fr.length?`<div class="plist" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:10px;padding-bottom:4px">${fr.map(f=>`<button class="chip" data-dq="${esc(f.t)}" style="flex:none;flex-direction:row;padding:7px 12px">+ ${esc(f.t)}</button>`).join('')}</div>`:''}
+  ${!a.length&&yest.length?`<button class="ghost" data-action="copyDaily" style="margin-top:8px">Repetir los de ayer (${yest.length})</button>`:''}
+  ${st.tot?`<p class="explain">Últimos 7 días: cumpliste ${st.done} de ${st.tot}${st.streak>1?` · 🔥 racha de ${st.streak} días cumpliendo todo`:''}.</p>`:''}</div>`}
+function addDaily(txt){const t=String(txt||($('#dT')||{}).value||'').trim();if(!t){toast('Escribe tu compromiso');return}const k=K(),r=($('#dR')||{}).value;S.daily=S.daily||{};S.daily[k]=[...dailyOf(k),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,120),ok:null,r:r===''||r==null?null:+r}];save();render()}
 function rRetos(){const act=S.challenges.filter(r=>!r.closed),old=S.challenges.filter(r=>r.closed);
-  return`<span class="label first">🏆 Mis retos</span><p class="hint">Ponte una meta con fecha, por ejemplo “Cuerpo de playa antes del 16 de enero”, y te armo el plan.</p>
+  return`${rDaily()}<span class="label purple">🏆 Mis retos</span><p class="hint">Ponte una meta con fecha, por ejemplo “Cuerpo de playa antes del 16 de enero”, y te armo el plan.</p>
   ${act.length?act.map(r=>retoCard(r,S.challenges.indexOf(r))).join(''):`<div class="card">${empty('🏖️','Aún no tienes retos.<br>Crea el primero y te digo cómo lograrlo.')}</div>`}
   <button class="add" data-action="newReto" style="width:100%;margin-top:6px">+ Nuevo reto</button>
   ${old.length?`<span class="label purple">🏅 Retos terminados</span><div class="card">${old.map(r=>{const st=retoStats(r);return`<div class="tx"><div class="em">${esc(r.em||'🏆')}</div><div class="info"><b>${esc(r.title)}</b><span>${fdate(r.due)} · ${Math.round(st.pct*100)}% logrado</span></div><button class="mini" data-retodel="${S.challenges.indexOf(r)}" aria-label="Borrar">🗑️</button></div>`}).join('')}</div>`:''}`}
@@ -787,7 +807,7 @@ function nEvents(){const N=nSet(),out=[],now=Date.now(),proto=S.fast.proto||20,w
       out.push({t:we-15*60e3,title:'Quedan 15 minutos para comer',body:'Después empieza tu ayuno.',tag:'fastStart'});
       out.push({t:we,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h, hasta mañana a las ${hora(ws+24*3600e3)}.`,tag:'fastStart'})}
     if(N.water&&!(dkey===tk&&wDay(tk)>=wGoal()))for(let m=toMin(N.wFrom);m<=toMin(N.wTo);m+=Math.max(1,+N.wEvery||2)*60)out.push({t:at(d,hhmm(m)),title:'💧 Hora de tomar agua',body:dkey===tk?`Llevas ${fmt(wDay(tk))} de ${fmt(wGoal())} ml.`:`Tu meta de hoy: ${fmt(wGoal())} ml.`,tag:'water'});
-    if(N.night)out.push({t:at(d,N.nightTime),title:'¿Cómo te fue hoy?',body:dkey===tk?`Llevas ${fmt(sum(items(tk)).k)} de ${fmt(limFor(tk).lim)} kcal. Anota lo que falte.`:'Anota lo que comiste y tu agua en Fatless.',tag:'night'});
+    if(N.night){const pc=dailyOf(dkey).filter(x=>x.ok==null).length;out.push({t:at(d,N.nightTime),title:pc?'✅ ¿Cumpliste tus compromisos?':'¿Cómo te fue hoy?',body:dkey===tk?(pc?`Tienes ${pc} por marcar. `:'')+`Llevas ${fmt(sum(items(tk)).k)} de ${fmt(limFor(tk).lim)} kcal.`:'Anota lo que comiste y marca tus compromisos en Fatless.',tag:'night',url:'./#retos'})}
     if(N.meas&&d.getDay()===+N.measDay&&lw!==dkey)out.push({t:at(d,N.measTime),title:'Registro semanal',body:'Pésate y toma tus medidas: abdomen, cintura, cadera y muslos.',tag:'meas',url:'./#progreso'})}
   if(N.fast&&fEnd){out.push({t:fEnd,title:`🥗 ¡Completaste ${proto} h de ayuno!`,body:'Ya puedes comer. Abre Fatless para terminarlo.',tag:'eat'});if(fs>now)out.push({t:fs,title:'Empieza tu ayuno',body:`Ayuno de ${proto} h: termina a las ${hora(fEnd)}.`,tag:'fastStart'})}
   return out.filter(e=>e.t>now+30e3).sort((a,b)=>a.t-b.t)}
@@ -1072,6 +1092,9 @@ document.addEventListener('click',e=>{const t=e.target;
   const ms=t.closest('[data-mealset]');if(ms){const n=ms.dataset.mealset,L=new Set(S.settings.meals||[]);if(L.has(n)){if(L.size===1){toast('Deja al menos una comida');return}L.delete(n)}else L.add(n);S.settings.meals=[...(S.settings.meals||[]).filter(x=>L.has(x)),...[...L].filter(x=>!(S.settings.meals||[]).includes(x))];ms.classList.toggle('on',L.has(n));save();return}
   const dm=t.closest('[data-delm]');if(dm){S.measures=S.measures.filter(m=>m.d!==dm.dataset.delm);save();render();return}
   {const fc=t.closest('[data-fc]');if(fc){fcSend(fc.dataset.fc);return}}
+  {const q=t.closest('[data-dq]');if(q){addDaily(q.dataset.dq);return}
+   const ok=t.closest('[data-dok]');if(ok){const k=K(),a=dailyOf(k),x=a.find(i=>i.id===ok.dataset.dok);if(x){const v=ok.dataset.v==='1';x.ok=x.ok===v?null:v;save();render();if(a.length&&a.every(i=>i.ok===true))fiesta('¡Cumpliste todo'+nm()+'!','Todos tus compromisos de hoy ✅');else if(x.ok===false)toast('Está bien, mañana es otro día 💜')}return}
+   const dd=t.closest('[data-ddel]');if(dd){const k=K();S.daily[k]=dailyOf(k).filter(i=>i.id!==dd.dataset.ddel);save();render();return}}
   {const fe=t.closest('[data-editf]');if(fe&&!t.closest('.sheet')){fEditModal(+fe.dataset.editf);return}}
   const ed=t.closest('[data-edit]');if(ed&&!t.closest('.sheet')){editItem(ed.dataset.edit);return}
   const el=t.closest('[data-action],[data-del],[data-delf],[data-delw],[data-proto],[data-prod],[data-rm]');if(!el)return;const d=el.dataset,P=plan();
@@ -1109,6 +1132,8 @@ document.addEventListener('click',e=>{const t=e.target;
     case 'nOn':nEnable();break;
     case 'fcSend':fcSend();break;
     case 'eSave':eSave();break;
+    case 'addDaily':addDaily();break;
+    case 'copyDaily':{const k=K();S.daily=S.daily||{};S.daily[k]=dailyOf(dayAdd(k,-1)).map(x=>({...x,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ok:null}));save();render();break}
     case 'endFastAt':{const t=dtRead('eDay','eTime');if(!t||t<=S.fast.start){toast('Esa hora es antes de que empezaras');break}if(t>Date.now()+60e3){toast('Esa hora aún no llega');break}const ok=endFast(t);save();render();if(!ok)toast('Ayuno guardado. ¡La próxima lo logras! 💜');break}
     case 'saveFastEdit':{const f=S.fasts[fEditIx],a=dtRead('xsD','xsT'),b=dtRead('xeD','xeT');if(!f||!a||!b)break;if(b<=a){toast('El final debe ser después del inicio');break}if(b>Date.now()+60e3){toast('Esa hora aún no llega');break}f.start=a;f.end=b;S.fasts.sort((x,y)=>x.end-y.end);save();closeModal();render();toast('Ayuno actualizado');break}
     case 'eDel':{if(editing){S.days[K()]=items().filter(i=>i.id!==editing.id);editing=null;save();closeModal();render();toast('Eliminado')}break}
@@ -1188,7 +1213,7 @@ document.addEventListener('input',e=>{if(e.target.id==='pBirth'){birthLive();sav
 document.addEventListener('change',e=>{if(/^n_\w+$/.test(e.target.id||'')){const N=nSet(),k=e.target.id.slice(2);N[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;save();if(view==='perfil')render();return}
   if(e.target.id==='pBirth')birthLive();if(view==='perfil'&&/^(sName|pSex|pBirth|pH|pT|pW|pSW|pSD|pAct|pRate|pFast|pK|pM_\w+)$/.test(e.target.id)){savePerfil();toast('Guardado ✓');return}if((e.target.id==='rType'||e.target.id==='rM')&&draft&&draft.reto){readReto();if(e.target.id==='rType')draft.target='';drawReto();return}const k=e.target.dataset.photo;if(!k)return;if(draft&&draft.label){draft.name=$('#lN').value}photo(e.target.files[0],k);e.target.value=''});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='wAdd'){e.preventDefault();const b=$('[data-action=waterAddMl]');if(b)b.click()}if(e.key==='Enter'&&e.target.id==='fcI'){e.preventDefault();fcSend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();e.target.blur();if(!fRes.length)aiFood()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='wAdd'){e.preventDefault();const b=$('[data-action=waterAddMl]');if(b)b.click()}if(e.key==='Enter'&&e.target.id==='dT'){e.preventDefault();addDaily();return}if(e.key==='Enter'&&e.target.id==='fcI'){e.preventDefault();fcSend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();e.target.blur();if(!fRes.length)aiFood()}});
 var lastFS=fState();
 setInterval(()=>{const st=fState(),F=S.fast;if(st!==lastFS)return;const ft=$('#fTime'),ht=$('#hTime'),hl=$('#hLeft'),he=$('#hEat');if(!ft&&!ht&&!he)return;
   if(st==='on'){const el=Date.now()-F.start,tg=F.proto*36e5;if(ft){ft.textContent=hms(el);$('#fRing').style.strokeDashoffset=276.5*(1-Math.min(1,el/tg));const fx=$('#fExtra'),fl=$('#fLbl');if(el>=tg){if(fx){fx.style.display='';fx.textContent='+'+hms(el-tg)+' extra'}if(fl)fl.textContent='meta cumplida'}}if(ht)ht.textContent=hms(el);if(hl){hl.textContent=el>=tg?'🎉 +'+hms(el-tg)+' extra':'faltan '+hms(tg-el);hl.classList.toggle('good',el>=tg)}}
