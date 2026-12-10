@@ -87,6 +87,10 @@ header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-cont
 .subnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:4px;background:#232856;border:1px solid var(--line);border-radius:999px}
 .subnav button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font-weight:800;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .subnav button.on{background:var(--violet);color:#fff}
+.hday{border-bottom:1px dashed var(--line);padding:10px 0}.hday:last-child{border-bottom:0}.hday summary{list-style:none;cursor:pointer}.hday summary::-webkit-details-marker{display:none}
+.hsum{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.hsum b{font-size:15px}.hbar{height:6px;border-radius:9px;background:#1c2050;margin:6px 0 4px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:9px}
+.hmeal{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-bottom:4px;border-bottom:1px solid var(--line);font-weight:800}.hit{display:flex;justify-content:space-between;gap:8px;padding:4px 0 4px 8px;font-size:14px;color:var(--muted)}.hit span:first-child{min-width:0;overflow-wrap:anywhere}
+.hmac{margin-top:8px;font-size:13px;color:var(--muted)}.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:8px}.hstats b{display:block;font-size:22px}.hstats small{color:var(--muted);font-size:12px}
 .tabs .volver{background:var(--violet)!important;border-color:var(--violet)!important;color:#fff!important}
 body.en-home #tabs .volver{display:none}
 
@@ -295,7 +299,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-var APPV='10 dic 2026 · 00:30';
+var APPV='10 dic 2026 · 09:50';
 (function(){
 const KEY='misCalorias_v1';
 const $=s=>document.querySelector(s);
@@ -1183,13 +1187,30 @@ function drawW(){const s=$('#wChart');if(!s)return;const W=s.clientWidth,H=s.cli
   <text x="${pl}" y="${H-4}">inicio ${esc(pts[0].d.slice(5))}</text>${pts.length===2&&pts[1].kg==null?`<text x="${x(pts[0].d)+10}" y="${y(pts[0].kg)-10}" style="fill:#f29ad6">${String(r1(pts[0].kg)).replace('.',',')} kg: tu punto de partida</text>`:''}<text x="${W-pr}" y="${H-4}" text-anchor="end">${esc((pts[pts.length-1].kg==null?'próx. ':'')+pts[pts.length-1].d.slice(5))}</text>`}
 const wro=new ResizeObserver(drawW);
 /* Pestañas agrupadas: Comida (todo lo de alimentos) y Progreso y metas */
-const GROUPS={comida:[['comidas','🍽️ Mis comidas'],['buscar','🔎 Buscar'],['colombia','🇨🇴 Colombianas'],['menu','📅 Menú'],['dietas','🥗 Dietas']],avance:[['progreso','⚖️ Progreso'],['metas','🎯 Metas']]};
+const GROUPS={comida:[['comidas','🍽️ Mis comidas'],['buscar','🔎 Buscar'],['colombia','🇨🇴 Colombianas'],['menu','📅 Menú'],['dietas','🥗 Dietas'],['historial','📜 Historial']],avance:[['progreso','⚖️ Progreso'],['metas','🎯 Metas']]};
 const grpOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].some(x=>x[0]===v))||v;
 let lastSub={comida:'comidas',avance:'progreso'};
+let histN=30;
+function rHistorial(){const keys=Object.keys(S.days||{}).filter(k=>(S.days[k]||[]).length).sort().reverse();
+  if(!keys.length)return`<span class="label">📜 Historial</span><div class="card"><p class="hint" style="margin:0">Aún no has guardado comidas. Cuando anotes algo, aparecerá aquí cada día con sus calorías.</p></div>`;
+  const tot=keys.map(k=>sum(S.days[k]).k),avg=tot.reduce((a,b)=>a+b,0)/tot.length,ok=keys.filter((k,i)=>tot[i]<=limFor(k).lim*1.02).length;
+  const mes={};keys.forEach((k,i)=>{const m=k.slice(0,7);(mes[m]=mes[m]||[]).push(tot[i])});
+  const fd=k=>{const d=new Date(k+'T12:00'),t=dk(new Date());const s=k===t?'Hoy':k===dayAdd(t,-1)?'Ayer':d.toLocaleDateString('es-CO',{weekday:'long'});return s.charAt(0).toUpperCase()+s.slice(1)+' · '+d.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined}).replace('.','')};
+  const day=(k,i)=>{const a=S.days[k],T=sum(a),lim=limFor(k).lim,over=T.k>lim*1.02,pct=Math.min(100,T.k/lim*100);
+    const ms=[...new Set(a.map(x=>x.meal))];
+    return`<details class="hday"><summary><div class="hsum"><b>${fd(k)}</b><span class="n" style="color:${over?'#ff8a80':'#7ee2a8'}">${fmt(T.k)} kcal</span></div><div class="hbar"><i style="width:${pct}%;background:${over?'#ff8a80':'#7ee2a8'}"></i></div><small class="hint">${a.length} ${a.length>1?'alimentos':'alimento'} · meta ${fmt(lim)} kcal${over?' · te pasaste '+fmt(T.k-lim):' · ✓ dentro de tu meta'}</small></summary>
+      ${ms.map(m=>{const it=a.filter(x=>x.meal===m);return`<div class="hmeal"><span>${mealE(m)} ${esc(m||'Comida')}</span><b class="n">${fmt(sum(it).k)} kcal</b></div>${it.map(x=>`<div class="hit"><span>${esc(x.name)} <small>· ${fmt(x.g)} g</small></span><span class="n">${fmt(x.k)}</span></div>`).join('')}`}).join('')}
+      <div class="hmac">Proteína ${fmt(T.p)} g · Carbos ${fmt(T.c)} g · Grasa ${fmt(T.f)} g</div>
+      <button class="ghost" data-action="histGo" data-k="${k}" style="width:100%;margin-top:8px">Ver o editar este día</button></details>`};
+  return`<span class="label">📜 Historial</span>
+  <div class="card"><div class="hstats"><div><b>${keys.length}</b><small>días anotados</small></div><div><b>${fmt(avg)}</b><small>kcal promedio</small></div><div><b>${ok}</b><small>días en tu meta</small></div></div>
+  ${Object.keys(mes).sort().reverse().slice(0,3).map(m=>{const v=mes[m],d=new Date(m+'-15');return`<div class="hmeal" style="border:0;padding:4px 0"><span>${d.toLocaleDateString('es-CO',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())}</span><span class="hint">${v.length} ${v.length>1?'días':'día'} · ${fmt(v.reduce((a,b)=>a+b,0)/v.length)} kcal/día</span></div>`}).join('')}</div>
+  <div class="card" style="padding:6px 12px">${keys.slice(0,histN).map(day).join('')}</div>
+  ${keys.length>histN?`<button class="ghost" data-action="histMore" style="width:100%">Ver días más antiguos (${keys.length-histN})</button>`:''}`}
 function subNav(){const g=grpOf(view);if(!GROUPS[g])return'';lastSub[g]=view;
   return`<div class="subnav">${GROUPS[g].map(([v,t])=>`<button data-tab="${v}" class="${v===view?'on':''}">${t}</button>`).join('')}</div>`}
 window.go=v=>{view=v;render()};
-function render(){try{dailyOf(dk(new Date()))}catch(e){}if(view!=='perfil'&&$('#pSex'))savePerfil();lastFS=fState();header();const V={home:rHome,dietas:rDietas,buscar:rBuscar,menu:rMenu,retos:rRetos,colombia:rColombia,comidas:rComidas,ayuno:rAyuno,metas:rMetas,progreso:rProgreso,perfil:rPerfil};
+function render(){try{dailyOf(dk(new Date()))}catch(e){}if(view!=='perfil'&&$('#pSex'))savePerfil();lastFS=fState();header();const V={home:rHome,dietas:rDietas,buscar:rBuscar,menu:rMenu,retos:rRetos,colombia:rColombia,comidas:rComidas,ayuno:rAyuno,metas:rMetas,progreso:rProgreso,perfil:rPerfil,historial:rHistorial};
   $('#main').innerHTML=subNav()+V[view]();document.body.classList.toggle('en-home',view==='home');
   if(view==='colombia')fillDishes();if(view==='buscar')fillSearch();if(view==='progreso'){wro.disconnect();wro.observe($('#wChart'));drawW()}
   const sig=view+'|'+K();if(sig!==lastSig){lastSig=sig;animMain()}}
@@ -1426,6 +1447,8 @@ document.addEventListener('click',e=>{const t=e.target;
     case 'prevDay':cur.setDate(cur.getDate()-1);cur=new Date(cur);render();break;
     case 'nextDay':cur.setDate(cur.getDate()+1);cur=new Date(cur);render();break;
     case 'today':cur=new Date();render();break;
+    case 'histGo':cur=new Date(d.k+'T12:00');view='comidas';render();scrollTo(0,0);break;
+    case 'histMore':histN+=30;render();break;
     case 'startFast':S.fast.start=Date.now();save();render();toast('Ayuno iniciado ⏳ ¡Tú puedes!');break;
     case 'cancelFast':S.fast.start=null;save();render();toast('Ayuno cancelado');break;
     case 'startFastAt':{const [hh,mm]=($('#fStart').value||'').split(':').map(Number),[y,mo,da]=($('#fDay').value||dk(new Date())).split('-').map(Number);
